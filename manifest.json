@@ -9,12 +9,12 @@
     "orientation": "portrait",
     "icons": [
       {
-        "src": "DNotes.png",
+        "src": "NoteX.png",
         "sizes": "192x192",
         "type": "image/png"
       },
       {
-        "src": "DNotes.png",
+        "src": "NoteX.png",
         "sizes": "512x512",
         "type": "image/png"
       }
