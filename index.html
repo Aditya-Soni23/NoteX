@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NoteX</title>
+    <!-- Phosphor Icons for minimalist Apple-style icons -->
+    <link rel="icon" type="image/png" href="DNotes.png">
+    <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111827">
+    <link rel="apple-touch-icon" href="DNotes.png">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- SortableJS for drag and drop -->
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <!-- HTML2PDF for PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #f5f5f7;
+            --surface-color: rgba(255, 255, 255, 0.7);
+            --text-main: #1d1d1f;
+            --text-muted: #86868b;
+            --accent: #0071e3;
+            --accent-hover: #0077ED;
+            --danger: #ff3b30;
+            --success: #34c759;
+            --border: rgba(0, 0, 0, 0.08);
+            --shadow-sm: 0 2px 10px rgba(0,0,0,0.03);
+            --shadow-md: 0 10px 30px rgba(0,0,0,0.08);
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-family);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Utility */
+        .hidden { display: none !important; }
+        .glass {
+            background: var(--surface-color);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+        }
+
+        /* Screens */
+        #login-screen, #greeting-screen, #app-screen {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    z-index: 10;
+
+    /* Added smooth animated gradient */
+    background: linear-gradient(135deg, #f8fbff, #eef4ff, #fdfcff);
+    background-size: 300% 300%;
+    animation: bgFlow 12s ease infinite;
+}
+
+#login-screen {
+    align-items: center; justify-content: center;
+    background: linear-gradient(
+    135deg,
+    #050816 0%,
+    #0f172a 25%,
+    #111827 50%,
+    #1e1b4b 75%,
+    #050816 100%
+);
+
+background-size: 300% 300%;
+
+animation: darkGradientMove 12s ease infinite;
+    z-index: 100;
+}
+@keyframes darkGradientMove {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+.login-box {
+    padding: 40px; border-radius: var(--radius-lg);
+    text-align: center; max-width: 350px; width: 90%;
+
+    /* Enhanced glass effect */
+    background: rgb(255, 251, 251);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+
+    border: 1px solid rgba(255,255,255,0.6);
+
+    box-shadow:
+        0 10px 40px rgba(76, 124, 255, 0.12),
+        0 2px 12px rgba(0,0,0,0.05);
+
+    animation: fadeUp 0.8s cubic-bezier(0.16,1,0.3,1);
+}
+
+.login-box h1 {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.5px;
+
+    background: linear-gradient(90deg, #4f7cff, #7b61ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.login-box p {
+    color: #6f7a94;
+    margin-bottom: 30px;
+}
+
+.btn {
+    background: linear-gradient(135deg, #4f7cff, #6d8dff);
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+
+    box-shadow: 0 8px 20px rgba(79,124,255,0.25);
+}
+
+.btn:hover {
+    background: linear-gradient(135deg, #5d88ff, #7d69ff);
+    transform: translateY(-2px) scale(0.99);
+    box-shadow: 0 12px 24px rgba(79,124,255,0.35);
+}
+
+.btn:active {
+    transform: scale(0.97);
+}
+
+.btn-outline {
+    background: rgba(255,255,255,0.55);
+    color: var(--text-main);
+    border: 1px solid rgba(120,140,255,0.15);
+}
+
+.btn-outline:hover {
+    background: rgba(79,124,255,0.08);
+}
+#greeting-screen {
+    background:
+        radial-gradient(circle at top left, rgba(92,120,255,0.25), transparent 40%),
+        radial-gradient(circle at bottom right, rgba(140,92,255,0.22), transparent 40%),
+        linear-gradient(135deg, #eef3ff, #f8faff, #ffffff);
+
+    background-size: 200% 200%;
+    animation: bgFlow 12s ease infinite;
+
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    pointer-events: none;
+
+    overflow: hidden;
+
+    transition:
+        opacity 0.6s ease,
+        transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Floating blur circles */
+#greeting-screen::before,
+#greeting-screen::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.45;
+    animation: floatBlob 10s ease-in-out infinite;
+}
+
+#greeting-screen::before {
+    width: 260px;
+    height: 260px;
+    background: #6f8dff;
+    top: -80px;
+    left: -60px;
+}
+
+#greeting-screen::after {
+    width: 240px;
+    height: 240px;
+    background: #9d6bff;
+    bottom: -70px;
+    right: -60px;
+    animation-delay: 2s;
+}
+
+#greeting-text {
+    font-size: clamp(48px, 8vw, 82px);
+    font-weight: 700;
+    letter-spacing: -2px;
+
+    background: linear-gradient(90deg, #4f7cff, #7d69ff, #5ba8ff);
+    background-size: 200% auto;
+
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+
+    opacity: 0;
+
+    position: relative;
+    z-index: 2;
+
+    animation:
+        textGradient 4s linear infinite,
+        glowPulse 3s ease-in-out infinite;
+}
+
+/* Sub text */
+#greeting-screen .sub {
+    margin-top: 14px;
+    font-size: 16px;
+    color: #7180a6;
+    font-weight: 500;
+    opacity: 0;
+    animation: fadeIn 1s ease forwards;
+    animation-delay: 0.5s;
+    position: relative;
+    z-index: 2;
+}
+
+@keyframes textGradient {
+    to {
+        background-position: 200% center;
+    }
+}
+
+@keyframes glowPulse {
+    0%, 100% {
+        filter: drop-shadow(0 0 10px rgba(79,124,255,0.18));
+        transform: scale(1);
+    }
+    50% {
+        filter: drop-shadow(0 0 24px rgba(125,105,255,0.35));
+        transform: scale(1.02);
+    }
+}
+
+@keyframes floatBlob {
+    0%, 100% {
+        transform: translateY(0px) translateX(0px);
+    }
+    50% {
+        transform: translateY(20px) translateX(10px);
+    }
+}
+
+@keyframes fadeIn {
+    to {
+        opacity: 1;
+    }
+}
+
+/* Main App Header */
+header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    position: sticky;
+    top: 0;
+    z-index: 40;
+
+    border-bottom: none;
+
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+
+    box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.menu-btn {
+    font-size: 24px;
+    cursor: pointer;
+    color: #5a6fff;
+    transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.menu-btn:hover {
+    transform: rotate(90deg) scale(1.1);
+    color: #7b61ff;
+}
+
+.brand {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+
+    background: linear-gradient(90deg, #4f7cff, #7d69ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.search-bar {
+    flex: 1;
+    max-width: 400px;
+    margin: 0 20px;
+    position: relative;
+}
+
+.search-bar input {
+    width: 100%;
+    padding: 10px 16px 10px 40px;
+
+    border-radius: 20px;
+    border: 1px solid rgba(120,140,255,0.14);
+
+    background: rgba(255,255,255,0.7);
+    backdrop-filter: blur(10px);
+
+    outline: none;
+    font-size: 15px;
+
+    transition: all 0.3s ease;
+
+    box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+}
+
+.search-bar input:focus {
+    background: white;
+    border-color: #6d8dff;
+
+    box-shadow:
+        0 0 0 4px rgba(79,124,255,0.14),
+        0 8px 18px rgba(79,124,255,0.12);
+
+    transform: translateY(-1px);
+}
+
+.search-bar i {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #7f8db3;
+}
+
+/* Sidebar */
+#sidebar-overlay {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+
+    background: rgba(110,130,255,0.08);
+    backdrop-filter: blur(8px);
+
+    z-index: 50;
+    opacity: 0;
+    pointer-events: none;
+
+    transition: opacity 0.3s;
+}
+
+#sidebar-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+#sidebar {
+    position: fixed;
+    top: 0;
+    left: -300px;
+    width: 280px;
+    height: 100%;
+
+    background: rgba(255,255,255,0.82);
+    backdrop-filter: blur(20px);
+
+    z-index: 60;
+
+    transition: left 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+
+    padding: 40px 20px;
+
+    display: flex;
+    flex-direction: column;
+
+    box-shadow:
+        0 10px 40px rgba(76,124,255,0.12),
+        0 0 0 1px rgba(255,255,255,0.5);
+}
+
+#sidebar.active {
+    left: 0;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 40px;
+}
+
+.user-profile img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+
+    border: 2px solid rgba(109,141,255,0.25);
+
+    box-shadow: 0 6px 16px rgba(79,124,255,0.15);
+}
+
+.user-profile h3 {
+    font-size: 16px;
+    margin-bottom: 2px;
+}
+
+.user-profile p {
+    font-size: 13px;
+    color: #7b86a3;
+}
+
+.sidebar-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+}
+
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+
+    cursor: pointer;
+
+    font-size: 16px;
+    font-weight: 500;
+
+    transition: all 0.25s ease;
+}
+
+.sidebar-item:hover {
+    background: linear-gradient(90deg, rgba(79,124,255,0.08), rgba(123,97,255,0.08));
+    transform: translateX(4px);
+}
+
+.sidebar-item i {
+    font-size: 20px;
+    color: #6d8dff;
+}
+
+.sidebar-item.logout {
+    color: #ff5c7a;
+    margin-top: auto;
+}
+
+.sidebar-item.logout i {
+    color: #ff5c7a;
+}
+
+/* Tabs & Controls */
+.controls-section {
+    padding: 10px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.tabs {
+    display: flex;
+
+    background: rgba(109,141,255,0.08);
+
+    padding: 4px;
+    border-radius: 20px;
+
+    position: relative;
+
+    max-width: 400px;
+    margin: 0 auto;
+    width: 100%;
+
+    box-shadow: inset 0 2px 8px rgba(0,0,0,0.03);
+}
+
+.tab {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    border-radius: 16px;
+    z-index: 2;
+
+    transition: all 0.3s ease;
+
+    color: #7581a1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+
+.tab:hover {
+    color: #4f7cff;
+}
+
+.tab.active {
+    color: #4f7cff;
+}
+
+.tab-slider {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+
+    height: calc(100% - 8px);
+    width: calc(50% - 4px);
+
+    background: linear-gradient(135deg, #ffffff, #f7f9ff);
+
+    border-radius: 16px;
+
+    box-shadow:
+        0 2px 12px rgba(79,124,255,0.12),
+        0 1px 4px rgba(0,0,0,0.04);
+
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+    z-index: 1;
+}
+
+.count-badge {
+    background: rgba(79,124,255,0.12);
+    color: #4f7cff;
+
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+}
+
+.filter-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.section-title {
+    font-size: 20px;
+    font-weight: 700;
+
+    background: linear-gradient(90deg, #4f7cff, #7b61ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.filter-select {
+    padding: 6px 12px;
+    border-radius: 14px;
+
+    border: 1px solid rgba(120,140,255,0.14);
+
+    background: rgba(255,255,255,0.8);
+
+    outline: none;
+    font-size: 14px;
+
+    cursor: pointer;
+
+    -webkit-appearance: none;
+    appearance: none;
+
+    transition: all 0.25s ease;
+
+    box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+}
+
+.filter-select:hover {
+    border-color: #6d8dff;
+    transform: translateY(-1px);
+}
+
+/* ANIMATIONS */
+
+@keyframes bgFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes fadeUp {
+    from {
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes glowText {
+    0%, 100% {
+        filter: drop-shadow(0 0 0 rgba(79,124,255,0));
+    }
+    50% {
+        filter: drop-shadow(0 0 12px rgba(79,124,255,0.25));
+    }
+}
+
+
+   /* Notes Grid */
+        .notes-container {
+            flex: 1; padding: 0 20px 100px; overflow-y: auto;
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px; align-content: start;
+            /* Added smooth scrollbar experience */
+            scrollbar-width: thin;
+        }
+
+        .note-card {
+            background: #ffffff; padding: 20px;
+            border-radius: var(--radius-md, 16px); 
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(0, 0, 0, 0.06); position: relative;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), 
+                        box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), 
+                        z-index 0.1s step-start; /* Fast z-index transition on interaction */
+            cursor: grab; display: flex; flex-direction: column;
+            overflow: visible; z-index: 1;
+            animation: cardAppear 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        .note-card:active { cursor: grabbing; }
+        
+        /* THE CRITICAL FIX: Elevates the active/hovered card above the rest of the grid layout */
+        .note-card:hover, 
+        .note-card:focus-within { 
+            transform: translateY(-4px); 
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08); 
+            z-index: 50; /* Higher than any neighboring note card */
+        }
+        
+        .note-card.urgent { 
+            border-top: 4px solid #ff3b30; 
+        }
+        .note-card.completed { 
+            background: #f2fbf4; 
+            border-color: #c7f0d4; 
+            opacity: 0.75; 
+        }
+        .note-card.completed .note-title { 
+            text-decoration: line-through; 
+            color: #86868b; 
+        }
+
+        .note-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .note-title { font-size: 18px; font-weight: 600; margin-right: 24px; word-wrap: break-word; color: #1d1d1f; }
+        
+        .note-options { 
+            position: absolute; top: 16px; right: 16px; cursor: pointer; 
+            color: #86868b; padding: 4px; border-radius: 50%;
+            transition: background 0.2s, color 0.2s;
+        }
+        .note-options:hover {
+            background: rgba(0, 0, 0, 0.04);
+            color: #1d1d1f;
+        }
+        
+        .options-menu {
+            position: absolute; top: 40px; right: 16px;
+            background: #ffffff; border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.04); 
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            z-index: 1000; display: none; min-width: 150px; overflow: hidden;
+            transform-origin: top right;
+        }
+        
+        /* Smooth micro-fade-in for the active menu */
+        .options-menu.active { 
+            display: block; 
+            animation: menuPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+        
+        .option-item {
+            padding: 10px 16px; font-size: 14px; cursor: pointer;
+            color: #3a3a3c;
+            display: flex; align-items: center; gap: 8px; 
+            transition: background 0.2s, color 0.2s;
+        }
+        .option-item:hover { background: rgba(0, 113, 227, 0.06); color: #0071e3; }
+        .option-item.delete { color: #ff3b30; }
+        .option-item.delete:hover { background: rgba(255, 59, 48, 0.08); color: #ff3b30; }
+
+        /* Performance friendly animations */
+        @keyframes cardAppear {
+            from { opacity: 0; transform: scale(0.96) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes menuPop {
+            from { opacity: 0; transform: scale(0.9) translateY(-5px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+
+
+        .note-desc { font-size: 15px; color: var(--text-muted); line-height: 1.5; flex: 1; margin-bottom: 16px; white-space: pre-wrap; word-wrap: break-word;}
+        .note-footer { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-muted); font-weight: 500;}
+        .priority-badge { padding: 4px 8px; border-radius: 8px; font-weight: 600; }
+        .priority-badge.urgent { background: #fee2e2; color: var(--danger); }
+        .priority-badge.normal { background: #f3f4f6; color: var(--text-muted); }
+
+        /* FAB */
+        .fab {
+            position: fixed; bottom: 30px; right: 30px;
+            width: 60px; height: 60px; border-radius: 30px;
+            background: var(--accent); color: white;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px; box-shadow: 0 10px 25px rgba(0,113,227,0.4);
+            cursor: pointer; transition: transform 0.2s, background 0.2s; z-index: 30;
+        }
+        .fab:hover { transform: scale(1.05); background: var(--accent-hover); }
+
+        /* Modal */
+        #modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.4); backdrop-filter: blur(5px);
+            z-index: 70; opacity: 0; pointer-events: none; transition: opacity 0.3s;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        #modal-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .modal {
+            background: var(--bg-color); width: 100%; max-width: 500px;
+            border-radius: var(--radius-lg); padding: 24px;
+            transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-md);
+        }
+        #modal-overlay.active .modal { transform: translateY(0); }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-header h2 { font-size: 22px; font-weight: 700; }
+        .close-btn { cursor: pointer; color: var(--text-muted); font-size: 24px; }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--text-muted); }
+        .form-control {
+            width: 100%; padding: 12px; border-radius: var(--radius-md);
+            border: 1px solid var(--border); background: white;
+            font-size: 15px; outline: none; transition: border 0.3s;
+        }
+        .form-control:focus { border-color: var(--accent); }
+        textarea.form-control { resize: none; height: 150px; }
+        
+        .row { display: flex; gap: 16px; }
+        .col { flex: 1; }
+
+        .modal-actions { display: flex; gap: 12px; margin-top: 24px; }
+        
+        /* Mobile Adjustments */
+        @media (max-width: 600px) {
+
+header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+}
+
+.header-left {
+    width: auto;
+    flex: 1;
+    align-items: center;
+}
+
+/* SEARCH COLLAPSE EFFECT */
+.search-bar {
+    margin: 0;
+    max-width: 48px;
+    width: 48px;
+    overflow: hidden;
+    transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.search-bar.active {
+    max-width: 220px;
+    width: 220px;
+}
+
+.search-bar input {
+    width: 100%;
+    opacity: 0;
+    padding-right: 12px;
+    transition: opacity 0.25s ease;
+    pointer-events: none;
+}
+
+.search-bar.active input {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.search-bar i {
+    left: 14px;
+    cursor: pointer;
+    font-size: 18px;
+    color: #5d78ff;
+    transition: transform 0.25s ease;
+}
+
+.search-bar i:hover {
+    transform: translateY(-50%) scale(1.08);
+}
+
+.notes-container {
+    grid-template-columns: 1fr;
+}
+
+.fab {
+    bottom: 20px;
+    right: 20px;
+}
+
+.modal {
+    padding: 20px;
+}
+}
+        /* Color Picker Modal adjustments */
+        .color-picker { display: flex; gap: 10px; margin-top: 10px; }
+        .color-circle { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 1px solid var(--border); }
+    </style>
+</head>
+<body>
+
+    <!-- Login Screen -->
+    <div id="login-screen">
+        <div class="login-box glass">
+            <h1>NoteX</h1>
+            <p>Minimalist notes for your lifestyle.</p>
+            <button id="google-login-btn" class="btn">
+                <i class="ph-fill ph-google-logo"></i> Continue with Google
+            </button>
+        </div>
+    </div>
+
+    <!-- Greeting Screen -->
+    <div id="greeting-screen">
+      <div style="text-align:center;">
+          <h1 id="greeting-text">Welcome</h1>
+          <div class="sub">Your thoughts, beautifully organized.</div>
+      </div>
+  </div>
+
+    <!-- Main App Screen -->
+    <div id="app-screen" class="hidden">
+        
+        <!-- Sidebar -->
+        <div id="sidebar-overlay"></div>
+        <div id="sidebar">
+            <div class="user-profile">
+                <img id="user-avatar" src="" alt="Profile">
+                <div>
+                    <h3 id="user-name">User Name</h3>
+                    <p id="user-email">user@gmail.com</p>
+                </div>
+            </div>
+            <div class="sidebar-links">
+                <div class="sidebar-item" id="export-pdf-btn">
+                    <i class="ph ph-file-pdf"></i> Export to PDF
+                </div>
+                <div class="sidebar-item logout" id="logout-btn">
+                    <i class="ph ph-sign-out"></i> Logout
+                </div>
+            </div>
+        </div>
+
+        <!-- Header -->
+        <header class="glass">
+            <div class="header-left">
+                <i class="ph ph-list menu-btn" id="menu-toggle"></i>
+                <div class="brand">NoteX</div>
+            </div>
+            <div class="search-bar">
+                <i class="ph ph-magnifying-glass"></i>
+                <input type="text" id="search-input" placeholder="Search notes...">
+            </div>
+        </header>
+
+        <!-- Controls (Tabs & Filter) -->
+        <div class="controls-section">
+            <div class="tabs" id="category-tabs">
+                <div class="tab-slider" id="tab-slider"></div>
+                <div class="tab active" data-target="personal">
+                    Personal <span class="count-badge" id="count-personal">0</span>
+                </div>
+                <div class="tab" data-target="professional">
+                    Professional <span class="count-badge" id="count-professional">0</span>
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <div class="section-title" id="current-section-title">Personal Notes</div>
+                <select class="filter-select" id="sort-filter">
+                    <option value="none">Sort: Default</option>
+                    <option value="latest">Sort: Latest</option>
+                    <option value="urgent">Sort: Urgent First</option>
+                    <option value="custom">Sort: Custom Order</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Notes Area -->
+        <div class="notes-container" id="notes-grid">
+            <!-- Notes injected via JS -->
+        </div>
+
+        <!-- FAB -->
+        <div class="fab" id="add-note-btn">
+            <i class="ph ph-plus"></i>
+        </div>
+    </div>
+
+    <!-- Add/Edit Note Modal -->
+    <div id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modal-title">New Note</h2>
+                <i class="ph ph-x close-btn" id="close-modal-btn"></i>
+            </div>
+            
+            <input type="hidden" id="note-id">
+            
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="note-title-input" class="form-control" placeholder="E.g., Meeting with design team">
+            </div>
+            
+            <div class="form-group">
+                <label>Description (Auto-numbers on Enter)</label>
+                <textarea id="note-desc-input" class="form-control" placeholder="Start typing..."></textarea>
+            </div>
+
+            <div class="row">
+                <div class="col form-group">
+                    <label>Deadline</label>
+                    <input type="date" id="note-date-input" class="form-control">
+                </div>
+                <div class="col form-group">
+                    <label>Priority</label>
+                    <select id="note-priority-input" class="form-control">
+                        <option value="normal">Normal</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <select id="note-category-input" class="form-control">
+                    <option value="personal">Personal</option>
+                    <option value="professional">Professional</option>
+                </select>
+            </div>
+
+            <p id="draft-status" style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;"></p>
+
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="cancel-note-btn" style="flex: 1;">Cancel</button>
+                <button class="btn" id="save-note-btn" style="flex: 2;">Save Note</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // --- Firebase Configuration & Init ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDeH1xaeTKTmJAktM-UfARgZCiR-rqWKwI",
+            authDomain: "notex-cee07.firebaseapp.com",
+            projectId: "notex-cee07",
+            storageBucket: "notex-cee07.firebasestorage.app",
+            messagingSenderId: "853451057796",
+            appId: "1:853451057796:web:c92382321bfe58c94870d1",
+            measurementId: "G-RPJ3ZT8J8S"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+        const provider = new GoogleAuthProvider();
+
+        // --- State ---
+        let currentUser = null;
+        let notesData = {};
+        let currentTab = 'personal';
+        let sortableInstance = null;
+
+        // --- DOM Elements ---
+        const loginScreen = document.getElementById('login-screen');
+        const greetingScreen = document.getElementById('greeting-screen');
+        const appScreen = document.getElementById('app-screen');
+        const notesGrid = document.getElementById('notes-grid');
+        
+        // --- Auth Logic ---
+        document.getElementById('google-login-btn').addEventListener('click', () => {
+            signInWithPopup(auth, provider).catch(err => alert("Login failed: " + err.message));
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            signOut(auth);
+        });
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('user-name').textContent = user.displayName;
+                document.getElementById('user-email').textContent = user.email;
+                document.getElementById('user-avatar').src = user.photoURL;
+                
+                loginScreen.classList.add('hidden');
+                playGreetingAnimation();
+                fetchNotes();
+            } else {
+                currentUser = null;
+                loginScreen.classList.remove('hidden');
+                appScreen.classList.add('hidden');
+            }
+        });
+
+        // --- Animations ---
+        function playGreetingAnimation() {
+            greetingScreen.classList.remove('hidden');
+            const text = document.getElementById('greeting-text');
+            
+            setTimeout(() => { text.style.opacity = '1'; }, 100);
+            
+            setTimeout(() => {
+                text.style.opacity = '0';
+                setTimeout(() => {
+                    text.textContent = 'नमस्ते';
+                    text.style.opacity = '1';
+                }, 500);
+            }, 1500);
+
+            setTimeout(() => {
+                greetingScreen.style.transform = 'scale(1.2)';
+                greetingScreen.style.opacity = '0';
+                appScreen.classList.remove('hidden');
+                setTimeout(() => { greetingScreen.classList.add('hidden'); greetingScreen.style.transform = 'scale(1)'; greetingScreen.style.opacity = '1'; text.textContent='Hello'; }, 800);
+            }, 3500);
+        }
+
+        // --- Sidebar ---
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebar-overlay');
+        
+        document.getElementById('menu-toggle').addEventListener('click', () => {
+            sidebar.classList.add('active');
+            sidebarOverlay.classList.add('active');
+        });
+        sidebarOverlay.addEventListener('click', () => {
+            sidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+        });
+
+        // --- Tabs ---
+        const tabs = document.querySelectorAll('.tab');
+        const tabSlider = document.getElementById('tab-slider');
+        
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                tabSlider.style.transform = `translateX(${index * 100}%)`;
+                currentTab = tab.dataset.target;
+                document.getElementById('current-section-title').textContent = currentTab.charAt(0).toUpperCase() + currentTab.slice(1) + " Notes";
+                renderNotes();
+            });
+        });
+
+        // --- Data Fetching & Rendering ---
+        function fetchNotes() {
+            const notesRef = ref(db, `users/${currentUser.uid}/notes`);
+            onValue(notesRef, (snapshot) => {
+                notesData = snapshot.val() || {};
+                updateCounts();
+                renderNotes();
+            });
+        }
+
+        function updateCounts() {
+            let pCount = 0, prCount = 0;
+            Object.values(notesData).forEach(note => {
+                if(note.category === 'personal') pCount++;
+                if(note.category === 'professional') prCount++;
+            });
+            document.getElementById('count-personal').textContent = pCount;
+            document.getElementById('count-professional').textContent = prCount;
+        }
+
+        function renderNotes() {
+            notesGrid.innerHTML = '';
+            const filterType = document.getElementById('sort-filter').value;
+            const searchQuery = document.getElementById('search-input').value.toLowerCase();
+
+            // 1. Filter by category & search
+            let filteredNotes = Object.entries(notesData).filter(([id, note]) => {
+                const matchesTab = note.category === currentTab;
+                const matchesSearch = searchQuery === '' || 
+                                      note.title.toLowerCase().includes(searchQuery) || 
+                                      note.description.toLowerCase().includes(searchQuery);
+                return (searchQuery !== '' ? matchesSearch : matchesTab); // If searching, search everywhere
+            });
+
+            // 2. Sort Logic
+            if (filterType === 'latest') {
+                filteredNotes.sort((a, b) => b[1].timestamp - a[1].timestamp);
+            } else if (filterType === 'urgent') {
+                filteredNotes.sort((a, b) => {
+                    if (a[1].priority === 'urgent' && b[1].priority !== 'urgent') return -1;
+                    if (a[1].priority !== 'urgent' && b[1].priority === 'urgent') return 1;
+                    return b[1].timestamp - a[1].timestamp;
+                });
+            } else if (filterType === 'custom') {
+                filteredNotes.sort((a, b) => (a[1].customOrder || 0) - (b[1].customOrder || 0));
+            } else {
+                // Default: Urgent first, then completed at bottom, then latest
+                filteredNotes.sort((a, b) => {
+                    if (a[1].completed !== b[1].completed) return a[1].completed ? 1 : -1;
+                    if (a[1].priority === 'urgent' && b[1].priority !== 'urgent') return -1;
+                    if (a[1].priority !== 'urgent' && b[1].priority === 'urgent') return 1;
+                    return b[1].timestamp - a[1].timestamp;
+                });
+            }
+
+            // 3. Render
+            filteredNotes.forEach(([id, note]) => {
+                const isUrgent = note.priority === 'urgent';
+                const isCompleted = note.completed;
+                const dateStr = note.deadline ? new Date(note.deadline).toLocaleDateString() : 'No Deadline';
+
+                const card = document.createElement('div');
+                card.className = `note-card ${isUrgent ? 'urgent' : ''} ${isCompleted ? 'completed' : ''}`;
+                card.dataset.id = id;
+                if(note.color) card.style.backgroundColor = note.color;
+
+                card.innerHTML = `
+                    <div class="note-header">
+                        <div class="note-title">${escapeHTML(note.title)}</div>
+                        <i class="ph ph-dots-three note-options" onclick="toggleMenu('${id}')"></i>
+                        <div class="options-menu" id="menu-${id}">
+                            <div class="option-item" onclick="editNote('${id}')"><i class="ph ph-pencil-simple"></i> Edit</div>
+                            <div class="option-item" onclick="toggleComplete('${id}', ${!isCompleted})">
+                                <i class="ph ${isCompleted ? 'ph-arrow-u-up-left' : 'ph-check-circle'}"></i> 
+                                ${isCompleted ? 'Mark Undone' : 'Mark Complete'}
+                            </div>
+                            <div class="option-item"><i class="ph ph-palette"></i> 
+                                <input type="color" onchange="changeColor('${id}', this.value)" style="width:20px; height:20px; border:none; background:none; padding:0; cursor:pointer;" title="Change Color">
+                            </div>
+                            <div class="option-item delete" onclick="deleteNote('${id}')"><i class="ph ph-trash"></i> Delete</div>
+                        </div>
+                    </div>
+                    <div class="note-desc">${escapeHTML(note.description)}</div>
+                    <div class="note-footer">
+                        <span><i class="ph ph-calendar"></i> ${dateStr}</span>
+                        <span class="priority-badge ${isUrgent ? 'urgent' : 'normal'}">${isUrgent ? 'Urgent' : 'Normal'}</span>
+                    </div>
+                `;
+                notesGrid.appendChild(card);
+            });
+
+            // Initialize Drag and Drop if custom order
+            if (sortableInstance) sortableInstance.destroy();
+            if (filterType === 'custom' && searchQuery === '') {
+                sortableInstance = new Sortable(notesGrid, {
+                    animation: 150,
+                    onEnd: function () {
+                        const newOrder = {};
+                        Array.from(notesGrid.children).forEach((child, index) => {
+                            const id = child.dataset.id;
+                            newOrder[`${id}/customOrder`] = index;
+                        });
+                        // REQUIRED: Use update() to save new order without overwriting
+                        update(ref(db, `users/${currentUser.uid}/notes`), newOrder);
+                    }
+                });
+            }
+        }
+
+        // UI Event Listeners for Filters
+        document.getElementById('sort-filter').addEventListener('change', renderNotes);
+        document.getElementById('search-input').addEventListener('input', renderNotes);
+
+        // --- Note Actions (CRITICAL: Using .update() only) ---
+        window.toggleMenu = (id) => {
+            event.stopPropagation();
+            const menus = document.querySelectorAll('.options-menu');
+            menus.forEach(m => { if(m.id !== `menu-${id}`) m.classList.remove('active'); });
+            document.getElementById(`menu-${id}`).classList.toggle('active');
+        };
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.options-menu').forEach(m => m.classList.remove('active'));
+        });
+
+        window.deleteNote = (id) => {
+            if(confirm("Delete this note?")) {
+                const updates = {};
+                updates[id] = null; // Setting to null inside an update call safely removes just this node
+                update(ref(db, `users/${currentUser.uid}/notes`), updates);
+            }
+        };
+
+        window.toggleComplete = (id, status) => {
+            update(ref(db, `users/${currentUser.uid}/notes/${id}`), { completed: status });
+        };
+
+        window.changeColor = (id, color) => {
+            update(ref(db, `users/${currentUser.uid}/notes/${id}`), { color: color });
+        };
+
+        // --- Modal & Form Handling ---
+        const modalOverlay = document.getElementById('modal-overlay');
+        const titleInput = document.getElementById('note-title-input');
+        const descInput = document.getElementById('note-desc-input');
+        const dateInput = document.getElementById('note-date-input');
+        const priorityInput = document.getElementById('note-priority-input');
+        const categoryInput = document.getElementById('note-category-input');
+        const idInput = document.getElementById('note-id');
+        const draftStatus = document.getElementById('draft-status');
+
+        function openModal(isEdit = false) {
+            modalOverlay.classList.add('active');
+            if(!isEdit) {
+                // Auto-select category based on tab
+                categoryInput.value = currentTab;
+                // Check draft
+                const draft = JSON.parse(localStorage.getItem('notex_draft'));
+                if (draft) {
+                    titleInput.value = draft.title || '';
+                    descInput.value = draft.description || '';
+                    dateInput.value = draft.deadline || '';
+                    priorityInput.value = draft.priority || 'normal';
+                    draftStatus.textContent = "Draft recovered.";
+                } else {
+                    titleInput.value = ''; descInput.value = ''; dateInput.value = '';
+                    priorityInput.value = 'normal'; draftStatus.textContent = "";
+                }
+                idInput.value = '';
+            }
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('active');
+            draftStatus.textContent = "";
+        }
+
+        document.getElementById('add-note-btn').addEventListener('click', () => openModal(false));
+        document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+        document.getElementById('cancel-note-btn').addEventListener('click', closeModal);
+
+        window.editNote = (id) => {
+            const note = notesData[id];
+            idInput.value = id;
+            titleInput.value = note.title;
+            descInput.value = note.description;
+            dateInput.value = note.deadline || '';
+            priorityInput.value = note.priority;
+            categoryInput.value = note.category;
+            draftStatus.textContent = "";
+            openModal(true);
+        };
+
+        // Auto-save draft
+        const saveDraft = () => {
+            if (idInput.value !== '') return; // Don't draft edits
+            const draft = {
+                title: titleInput.value,
+                description: descInput.value,
+                deadline: dateInput.value,
+                priority: priorityInput.value
+            };
+            localStorage.setItem('notex_draft', JSON.stringify(draft));
+            draftStatus.textContent = "Draft saved.";
+        };
+        titleInput.addEventListener('input', saveDraft);
+        descInput.addEventListener('input', saveDraft);
+
+        // Smart Auto-Numbering in Textarea
+   // Smart Auto-Numbering in Textarea
+descInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        const el = this;
+        const start = el.selectionStart;
+        const end = el.selectionEnd;
+        const text = el.value;
+
+        // Current line
+        const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+        const lineEnd = text.indexOf('\n', start);
+        const currentLine = text.substring(
+            lineStart,
+            lineEnd === -1 ? text.length : lineEnd
+        );
+
+        const match = currentLine.match(/^(\d+)\.\s/);
+
+        if (match) {
+            e.preventDefault();
+
+            const currentNum = parseInt(match[1]);
+
+            // Exit list if line only contains "5."
+            if (currentLine.trim() === `${currentNum}.`) {
+                el.value =
+                    text.substring(0, lineStart) +
+                    text.substring(lineEnd === -1 ? text.length : lineEnd + 1);
+
+                el.selectionStart = el.selectionEnd = lineStart;
+                saveDraft();
+                return;
+            }
+
+            // Insert next number
+            const insertText = `\n${currentNum + 1}. `;
+
+            let newText =
+                text.substring(0, start) +
+                insertText +
+                text.substring(end);
+
+            // Renumber ALL following numbered lines
+            const lines = newText.split('\n');
+
+            let numbering = 1;
+
+            for (let i = 0; i < lines.length; i++) {
+                const lineMatch = lines[i].match(/^(\d+)\.\s(.*)/);
+
+                if (lineMatch) {
+                    lines[i] = `${numbering}. ${lineMatch[2]}`;
+                    numbering++;
+                }
+            }
+
+            newText = lines.join('\n');
+
+            el.value = newText;
+
+            const cursorPos = start + insertText.length;
+            el.selectionStart = el.selectionEnd = cursorPos;
+
+            saveDraft();
+        }
+    }
+});
+        // Save Note (Using .update())
+        document.getElementById('save-note-btn').addEventListener('click', () => {
+            const title = titleInput.value.trim();
+            const desc = descInput.value.trim();
+            if(!title && !desc) return alert("Please enter a title or description.");
+
+            const noteId = idInput.value || Date.now().toString();
+            const noteData = {
+                title: title,
+                description: desc,
+                deadline: dateInput.value,
+                priority: priorityInput.value,
+                category: categoryInput.value,
+                timestamp: idInput.value ? notesData[noteId].timestamp : Date.now(),
+                completed: idInput.value ? notesData[noteId].completed : false,
+                color: idInput.value ? notesData[noteId].color : '#ffffff'
+            };
+
+            const updates = {};
+            updates[noteId] = noteData;
+
+            // REQUIRED: Use update() to prevent overwriting other notes
+            update(ref(db, `users/${currentUser.uid}/notes`), updates)
+                .then(() => {
+                    localStorage.removeItem('notex_draft');
+                    closeModal();
+                })
+                .catch(err => alert("Error saving: " + err.message));
+        });
+
+        // --- Export PDF ---
+        document.getElementById('export-pdf-btn').addEventListener('click', () => {
+            sidebar.classList.remove('active');
+            sidebarOverlay.classList.remove('active');
+            
+            const element = document.getElementById('notes-grid');
+            const opt = {
+                margin: 10,
+                filename: `NoteX_${currentTab}_notes.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            // Temporary fix for PDF styling
+            const originalMaxHeight = element.style.maxHeight;
+            const originalOverflow = element.style.overflow;
+            element.style.maxHeight = 'none';
+            element.style.overflow = 'visible';
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.style.maxHeight = originalMaxHeight;
+                element.style.overflow = originalOverflow;
+            });
+        });
+
+        // Utility
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+            }[tag]));
+        }
+
+
+
+        const searchBar = document.querySelector('.search-bar');
+const searchIcon = document.querySelector('.search-bar i');
+const searchInput = document.querySelector('.search-bar input');
+
+searchIcon.addEventListener('click', () => {
+    if (window.innerWidth <= 600) {
+        searchBar.classList.toggle('active');
+
+        if (searchBar.classList.contains('active')) {
+            setTimeout(() => {
+                searchInput.focus();
+            }, 150);
+        }
+    }
+});
+
+/* Auto close when clicking outside */
+document.addEventListener('click', (e) => {
+    if (
+        window.innerWidth <= 600 &&
+        !searchBar.contains(e.target)
+    ) {
+        searchBar.classList.remove('active');
+    }
+});
+    </script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js")
+            .then(() => console.log("SW registered"))
+            .catch(err => console.log("SW failed", err));
+        });
+      }
+      </script>
+</body>
+</html>

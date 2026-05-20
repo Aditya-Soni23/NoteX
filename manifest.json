@@ -1,0 +1,22 @@
+{
+    "name": "NoteX",
+    "short_name": "NoteX",
+    "description": "Minimalist futuristic notes app",
+    "start_url": "./",
+    "display": "standalone",
+    "background_color": "#050816",
+    "theme_color": "#111827",
+    "orientation": "portrait",
+    "icons": [
+      {
+        "src": "DNotes.png",
+        "sizes": "192x192",
+        "type": "image/png"
+      },
+      {
+        "src": "DNotes.png",
+        "sizes": "512x512",
+        "type": "image/png"
+      }
+    ]
+  }
